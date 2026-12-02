@@ -16,8 +16,12 @@ A mobile-first billing application for seasonal grocery and pulses shops. Built 
 3. Create a `.env` file from `.env.example`
 4. Set `MONGODB_URI`
 5. Set `JWT_SECRET` to a random secret of at least 32 characters (for example, generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
-6. Run sample data seed: `npm run seed`
+6. Set `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` for the Developer Admin account.
 7. Start server: `npm run dev`
+
+At startup, the backend creates the configured Developer account as an Admin, or promotes an existing account with that email. The password is bcrypt-hashed; it is set from the environment only when the account is first created or promoted. Other registered users always receive the regular User role, and registration cannot set an Admin role.
+
+Stock initialization, manual stock movements, and completed bills use MongoDB transactions. Use MongoDB Atlas or configure local MongoDB as a replica set.
 
 ### Frontend
 
@@ -32,6 +36,7 @@ Pushing the repository to GitHub does not start the Express API. Deploy the `bac
 
 - `MONGODB_URI` - connection string for the production MongoDB database
 - `JWT_SECRET` - random secret of at least 32 characters
+- `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` - provision the Developer Admin account
 - `NODE_ENV=production`
 
 Set the backend host's start command to `npm start`. Confirm the deployed backend responds at `/` before configuring the frontend.
@@ -48,12 +53,20 @@ The API enables cross-origin requests by default. If your backend host or deploy
 - `GET /api/products?search=` - search products (requires a bearer token)
 - `GET /api/products/:id` - fetch a product by id (requires a bearer token)
 - `POST /api/products` - create a product (requires a bearer token)
-- `POST /api/send-bill` - build a bill message and return WhatsApp link (requires a bearer token)
+- `GET /api/stock` - read inventory (Developer Admin)
+- `GET /api/stock/movements` - read stock history (Developer Admin)
+- `POST /api/stock/initialize` - initialize missing product stock at 100 kg (Developer Admin)
+- `POST /api/stock/adjust` - record incoming, outgoing, or manual stock adjustment with a reason (Developer Admin)
+- `POST /api/send-bill` - save a bill, deduct stock, and return its WhatsApp link (requires a bearer token)
+
+The backend creates `Inventory`, `StockMovement`, and `Bill` collections as needed. Existing products and prices remain in the `Product` collection and are not changed by stock initialization.
 
 ## Key Features
 
 - email/password registration and sign-in with protected billing APIs
-- development-only demo login: `demo@gmail.com` / `Demo1234!`
+- environment-provisioned Developer Admin account
+- billing and stock-management tabs for the Developer Admin
+- stock movement history and transaction-backed bill deductions
 - mobile-first responsive UI
 - on-demand product search in English or Tamil
 - KG / PADI weight units
@@ -66,5 +79,6 @@ The API enables cross-origin requests by default. If your backend host or deploy
 
 - The backend uses free WhatsApp link generation (`wa.me`)
 - Ensure MongoDB is reachable from `MONGODB_URI`
-- The demo account is created automatically by `npm run dev` only; production mode does not create it
+- Stock is stored in kg; each PADI sale deducts 0.75 kg. Existing products and prices are not changed by stock initialization.
+- The first explicit stock initialization adds 100 kg only to products without an inventory record; existing balances are never overwritten.
 - The frontend's `.env.example` points to the local backend; production builds must use the deployed backend URL for `VITE_API_URL`

@@ -17,6 +17,7 @@ const serializeUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  role: user.role || 'User',
 });
 
 router.post('/register', async (req, res) => {
@@ -36,7 +37,12 @@ router.post('/register', async (req, res) => {
 
   try {
     const passwordHash = await bcrypt.hash(password, 12);
-    await User.create({ name: normalizedName, email: normalizedEmail, passwordHash });
+    await User.create({
+      name: normalizedName,
+      email: normalizedEmail,
+      passwordHash,
+      role: 'User',
+    });
     return res.status(201).json({ message: 'Account created successfully. Please sign in.' });
   } catch (error) {
     if (error.code === 11000) {
@@ -75,7 +81,7 @@ router.post('/login', async (req, res) => {
 
 router.get('/me', authenticate, async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select('name email');
+    const user = await User.findById(req.userId).select('name email role');
     if (!user) {
       return res.status(401).json({ message: 'Account no longer exists' });
     }
