@@ -28,7 +28,7 @@ A mobile-first billing application for seasonal grocery and pulses shops. Built 
 6. Set `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` for the Developer Admin account.
 7. Start server: `npm run dev`
 
-At startup, the backend creates the configured Developer account as an Admin, or promotes an existing account with that email. The password is bcrypt-hashed; it is set from the environment only when the account is first created or promoted. Other registered users always receive the regular User role, and registration cannot set an Admin role.
+At startup, the backend creates the configured Developer account as an Admin or promotes an existing account with that email. Its password is bcrypt-hashed and synchronized from `DEVELOPER_PASSWORD` on each backend startup. Change the configured password in the backend environment and redeploy to rotate it. Other registered users always receive the regular User role, and registration cannot set an Admin role.
 
 Stock and billing operations use MongoDB transactions when the database supports them. MongoDB Atlas supports transactions; a standalone local MongoDB uses a non-transactional fallback.
 

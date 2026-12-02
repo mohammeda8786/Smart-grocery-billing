@@ -47,7 +47,9 @@ const provisionDeveloperAdmin = async () => {
     }
   }
 
-  if (user.role !== 'Admin') {
+  const passwordMatches = typeof user.passwordHash === 'string'
+    && await bcrypt.compare(password, user.passwordHash);
+  if (user.role !== 'Admin' || !passwordMatches) {
     user.role = 'Admin';
     user.passwordHash = passwordHash;
     await user.save();

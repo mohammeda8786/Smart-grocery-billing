@@ -124,6 +124,11 @@ router.patch('/:id/password', async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'Account not found' });
+    if (isConfiguredDeveloper(user)) {
+      return res.status(409).json({
+        message: 'Change DEVELOPER_PASSWORD in the backend environment and redeploy to reset this account',
+      });
+    }
     user.passwordHash = await bcrypt.hash(password, 12);
     await user.save();
     return res.json({ message: 'Password reset successfully' });
