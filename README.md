@@ -7,15 +7,6 @@ A mobile-first billing application for seasonal grocery and pulses shops. Built 
 - `backend/`: Express API, MongoDB models, bill sending endpoint
 - `frontend/`: React + Vite + Tailwind mobile-first billing UI
 
-## Features
-
-- Billing with KG and PADI units, discounts, WhatsApp links, and printable receipts
-- Inventory initialization, manual stock adjustments, and stock movement history
-- Automatic stock deductions when a bill is completed; each PADI deducts 0.75 kg
-- Admin account management: create accounts, change roles, reset passwords, and delete accounts
-- Admin CRM: customer directory, bill totals, and purchase history, matched by phone number
-- Customer records from existing bills appear in CRM automatically; admins can also add customers manually
-
 ## Setup
 
 ### Backend
@@ -28,9 +19,9 @@ A mobile-first billing application for seasonal grocery and pulses shops. Built 
 6. Set `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` for the Developer Admin account.
 7. Start server: `npm run dev`
 
-At startup, the backend creates the configured Developer account as an Admin or promotes an existing account with that email. Its password is bcrypt-hashed and synchronized from `DEVELOPER_PASSWORD` on each backend startup. Change the configured password in the backend environment and redeploy to rotate it. Other registered users always receive the regular User role, and registration cannot set an Admin role.
+At startup, the backend creates the configured Developer account as an Admin, or promotes an existing account with that email. The password is bcrypt-hashed; it is set from the environment only when the account is first created or promoted. Other registered users always receive the regular User role, and registration cannot set an Admin role.
 
-Stock and billing operations use MongoDB transactions when the database supports them. MongoDB Atlas supports transactions; a standalone local MongoDB uses a non-transactional fallback.
+Stock initialization, manual stock movements, and completed bills use MongoDB transactions. Use MongoDB Atlas or configure local MongoDB as a replica set.
 
 ### Frontend
 
@@ -41,28 +32,18 @@ Stock and billing operations use MongoDB transactions when the database supports
 
 ## Production Deployment
 
-GitHub stores the source code; it does not run the Express API. Deploy `backend/` as a Node.js service and `frontend/` as a static Vite site. MongoDB Atlas can host the production database.
+Pushing the repository to GitHub does not start the Express API. Deploy the `backend/` directory to a Node.js host and configure:
 
-Configure these backend environment variables in the hosting provider:
-
-- `MONGODB_URI` - Atlas connection string, including the database name
+- `MONGODB_URI` - connection string for the production MongoDB database
 - `JWT_SECRET` - random secret of at least 32 characters
-- `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` - provision the Developer Admin on first startup
+- `DEVELOPER_EMAIL` and `DEVELOPER_PASSWORD` - provision the Developer Admin account
 - `NODE_ENV=production`
 
-Use `npm ci` as the backend build/install command and `npm start` as the start command. Allow the backend host's outbound IP addresses in Atlas Network Access. Keep credentials in the hosting provider's secret settings, never in GitHub.
+Set the backend host's start command to `npm start`. Confirm the deployed backend responds at `/` before configuring the frontend.
 
-For the frontend, use `frontend/` as the project root, `npm ci` as the install command, `npm run build` as the build command, and `dist` as the output directory. Set `VITE_API_URL` in the frontend build environment to the full backend API URL, for example `https://your-backend-host.example/api`. This value is embedded during the build, so changing it requires a frontend redeploy. The Vite `/api` proxy is for local development only.
+Deploy `frontend/` as a static Vite site. Set `VITE_API_URL` in the frontend host's build environment to the full backend API URL, for example `https://your-backend-host.example/api`, and rebuild/redeploy the frontend. `VITE_API_URL` is embedded during the frontend build; changing it only at runtime will not update the built site. The Vite `/api` proxy is for local development only and is not included in production builds.
 
-This repository's deployment branch is `master`. If the hosting provider is configured for automatic deploys, set its production branch to `master`; pushing to GitHub alone does not change the provider's branch setting.
-
-### Moving local MongoDB data to Atlas
-
-For a fresh Atlas database, install MongoDB Database Tools and use `mongodump` to back up the local database and `mongorestore` to import it into Atlas. Keep the backup outside the repository and never commit it. Do not restore over a populated production database without planning how to merge existing data. After importing the database, do not run the sample seed script: it deletes existing products before inserting sample products.
-
-If deploying to a new, empty database instead of migrating data, run `npm run seed` once to add sample products, then sign in and initialize stock from Stock Management. The seed script is destructive and must not be rerun against a database containing products.
-
-The backend creates the `Inventory`, `StockMovement`, `Bill`, and `Customer` collections and their indexes at startup. Existing products and prices are not changed by stock initialization.
+The API enables cross-origin requests by default. If your backend host or deployment proxy applies additional CORS restrictions, allow the frontend's production origin.
 
 ## API Endpoints
 
@@ -72,19 +53,27 @@ The backend creates the `Inventory`, `StockMovement`, `Bill`, and `Customer` col
 - `GET /api/products?search=` - search products (requires a bearer token)
 - `GET /api/products/:id` - fetch a product by id (requires a bearer token)
 - `POST /api/products` - create a product (requires a bearer token)
-- `GET /api/stock` - read inventory (Admin)
-- `GET /api/stock/movements` - read stock history (Admin)
-- `POST /api/stock/initialize` - initialize missing product stock at 100 kg (Admin)
-- `POST /api/stock/adjust` - record incoming, outgoing, or manual stock adjustment with a reason (Admin)
-- `GET /api/users` - list accounts (Admin)
-- `POST /api/users` - create a User or Admin account (Admin)
-- `PATCH /api/users/:id` - update account details or role (Admin)
-- `PATCH /api/users/:id/password` - reset an account password (Admin)
-- `DELETE /api/users/:id` - delete an account (Admin; self-delete and deleting the configured or last Admin are blocked)
-- `GET /api/customers` - list CRM customers with bill counts, total spend, and latest purchase (Admin)
-- `POST /api/customers` - add a customer by name and 10-digit phone number (Admin)
-- `GET /api/customers/:phone/history` - read a customer's bills and items (Admin)
+- `GET /api/stock` - read inventory (Developer Admin)
+- `GET /api/stock/movements` - read stock history (Developer Admin)
+- `POST /api/stock/initialize` - initialize missing product stock at 100 kg (Developer Admin)
+- `POST /api/stock/adjust` - record incoming, outgoing, or manual stock adjustment with a reason (Developer Admin)
 - `POST /api/send-bill` - save a bill, deduct stock, and return its WhatsApp link (requires a bearer token)
+
+The backend creates `Inventory`, `StockMovement`, and `Bill` collections as needed. Existing products and prices remain in the `Product` collection and are not changed by stock initialization.
+
+## Key Features
+
+- email/password registration and sign-in with protected billing APIs
+- environment-provisioned Developer Admin account
+- billing and stock-management tabs for the Developer Admin
+- stock movement history and transaction-backed bill deductions
+- mobile-first responsive UI
+- on-demand product search in English or Tamil
+- KG / PADI weight units
+- editable price for bargaining
+- quantity controls
+- dynamic totals and discounts
+- WhatsApp bill link generation and printable receipts
 
 ## Notes
 
@@ -93,4 +82,3 @@ The backend creates the `Inventory`, `StockMovement`, `Bill`, and `Customer` col
 - Stock is stored in kg; each PADI sale deducts 0.75 kg. Existing products and prices are not changed by stock initialization.
 - The first explicit stock initialization adds 100 kg only to products without an inventory record; existing balances are never overwritten.
 - The frontend's `.env.example` points to the local backend; production builds must use the deployed backend URL for `VITE_API_URL`
-- CRM access is restricted to Admin accounts; bill history is matched by the customer's 10-digit phone number.

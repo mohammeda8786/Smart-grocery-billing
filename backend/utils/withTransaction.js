@@ -4,19 +4,9 @@ const withTransaction = async (operation) => {
   const session = await mongoose.startSession();
   let result;
   try {
-    try {
-      await session.withTransaction(async () => {
-        result = await operation(session);
-      });
-    } catch (error) {
-      const transactionUnsupported =
-        error?.code === 20 ||
-        /replica set|transaction numbers|not supported.*transaction/i.test(error?.message || '');
-
-      if (!transactionUnsupported) throw error;
-
-      result = await operation(null);
-    }
+    await session.withTransaction(async () => {
+      result = await operation(session);
+    });
     return result;
   } finally {
     await session.endSession();
