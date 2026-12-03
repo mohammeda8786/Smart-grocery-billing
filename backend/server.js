@@ -8,9 +8,12 @@ const productsRouter = require('./routes/products');
 const billRouter = require('./routes/bill');
 const authRouter = require('./routes/auth');
 const stockRouter = require('./routes/stock');
+const usersRouter = require('./routes/users');
+const customersRouter = require('./routes/customers');
 const Inventory = require('./models/Inventory');
 const StockMovement = require('./models/StockMovement');
 const Bill = require('./models/Bill');
+const Customer = require('./models/Customer');
 
 dotenv.config();
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -59,6 +62,8 @@ app.use(express.json());
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/stock', stockRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/customers', customersRouter);
 app.use('/api/send-bill', billRouter);
 
 app.get('/', (req, res) => {
@@ -70,7 +75,7 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   await connectDB();
   await provisionDeveloperAdmin();
-  await Promise.all([Inventory.init(), StockMovement.init(), Bill.init()]);
+  await Promise.all([Inventory.init(), StockMovement.init(), Bill.init(), Customer.init()]);
 
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

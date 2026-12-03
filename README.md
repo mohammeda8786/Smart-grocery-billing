@@ -7,6 +7,14 @@ A mobile-first billing application for seasonal grocery and pulses shops. Built 
 - `backend/`: Express API, MongoDB models, bill sending endpoint
 - `frontend/`: React + Vite + Tailwind mobile-first billing UI
 
+## Features
+
+- Admin account management: create accounts, change roles, reset passwords, and delete accounts
+- Admin CRM: customer directory, bill totals, and purchase history matched by phone number
+- Customers from existing bills appear in CRM automatically; admins can also add customers manually
+- Inventory initialization, manual stock adjustments, and stock movement history
+- Automatic stock deductions when a bill is completed; each PADI deducts 0.75 kg
+
 ## Setup
 
 ### Backend
@@ -57,15 +65,24 @@ The API enables cross-origin requests by default. If your backend host or deploy
 - `GET /api/stock/movements` - read stock history (Developer Admin)
 - `POST /api/stock/initialize` - initialize missing product stock at 100 kg (Developer Admin)
 - `POST /api/stock/adjust` - record incoming, outgoing, or manual stock adjustment with a reason (Developer Admin)
+- `GET /api/users` - list accounts (Admin)
+- `POST /api/users` - create a User or Admin account (Admin)
+- `PATCH /api/users/:id` - update account details or role (Admin)
+- `PATCH /api/users/:id/password` - reset an account password (Admin)
+- `DELETE /api/users/:id` - delete an account (Admin; self-delete and deleting the configured or last Admin are blocked)
+- `GET /api/customers` - list CRM customers with bill counts, total spend, and latest purchase (Admin)
+- `POST /api/customers` - add a customer by name and 10-digit phone number (Admin)
+- `GET /api/customers/:phone/history` - read a customer's bills and items (Admin)
 - `POST /api/send-bill` - save a bill, deduct stock, and return its WhatsApp link (requires a bearer token)
 
-The backend creates `Inventory`, `StockMovement`, and `Bill` collections as needed. Existing products and prices remain in the `Product` collection and are not changed by stock initialization.
+The backend creates `Inventory`, `StockMovement`, `Bill`, and `Customer` collections as needed. Existing products and prices remain in the `Product` collection and are not changed by stock initialization.
 
 ## Key Features
 
 - email/password registration and sign-in with protected billing APIs
 - environment-provisioned Developer Admin account
 - billing and stock-management tabs for the Developer Admin
+- account-management and CRM tabs for the Developer Admin
 - stock movement history and transaction-backed bill deductions
 - mobile-first responsive UI
 - on-demand product search in English or Tamil
